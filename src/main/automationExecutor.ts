@@ -1,4 +1,11 @@
-import { AutomationStep, StepAIAnthropic, StepAIOpenAI, StepAIOpenRouter, StepAIOllama } from "@app-types/steps";
+import {
+  AutomationStep,
+  StepAIAnthropic,
+  StepAIOllama,
+  StepAIOpenAI,
+  StepAIOpenRouter,
+  StepAITrustedRouter,
+} from "@app-types/steps";
 import { debugLogger } from "@main/debugLogger";
 import {
   AiStepHandler,
@@ -319,6 +326,20 @@ export class AutomationExecutor {
             debugLogger.debug(
               "AI OpenRouter",
               `Stored response in variable: ${(step as StepAIOpenRouter).storeKey}`
+            );
+          }
+          break;
+
+        case "aiTrustedRouter":
+          result = await this.aiHandler.executeAiTrustedRouter(
+            step as StepAITrustedRouter,
+            this.substituteVariables.bind(this)
+          );
+          if ((step as StepAITrustedRouter).storeKey) {
+            variables[(step as StepAITrustedRouter).storeKey!] = result;
+            debugLogger.debug(
+              "AI TrustedRouter",
+              `Stored response in variable: ${(step as StepAITrustedRouter).storeKey}`
             );
           }
           break;

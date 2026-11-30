@@ -1,6 +1,7 @@
 import type { ExecutionRecord, ExecutionStepRecord } from "@app-types/automation";
 import type { Edge, Node } from "@app-types/flow";
 import { createLogger } from "@utils/logger";
+import { normalizeTrustedRouterBaseUrl, TRUSTEDROUTER_DEFAULT_MODEL } from "@utils/trustedRouter";
 import axios from "axios";
 import { execSync } from "child_process";
 import { app, dialog, ipcMain } from "electron";
@@ -35,6 +36,7 @@ import {
   loadExample,
   saveAutomation,
 } from "./treeStore";
+import { fetchTrustedRouterModels } from "./trustedRouterModels";
 import { WindowManager } from "./windowManager";
 import { WorkflowGenerator } from "./workflowGenerator";
 import { validateWorkflow } from "./workflowValidator";
@@ -603,10 +605,25 @@ export function registerIPCHandlers(
       anthropic: isUsableAnthropicKey,
       anthropicOAuth: !!anthropicKey && anthropicKey.startsWith("sk-ant-oat"),
       openai: !!process.env.OPENAI_API_KEY,
+      openrouter: !!process.env.OPENROUTER_API_KEY,
+      trustedrouter: !!process.env.TRUSTEDROUTER_API_KEY,
       claudeCode: hasClaudeCli,
     };
     return keys;
   });
+
+  /**
+   * AI: Fetch available models for providers with public model discovery
+   */
+  ipcMain.handle(
+    "ai:listModels",
+    async (_event, params: { provider: string; baseUrl?: string }) => {
+      if (params.provider === "trustedrouter") {
+        return fetchTrustedRouterModels(params.baseUrl);
+      }
+      return { success: true, models: [], source: "fallback" as const };
+    }
+  );
 
   /**
    * AI Chat: Send messages to the configured LLM provider
@@ -617,7 +634,13 @@ export function registerIPCHandlers(
       _event,
       params: {
         messages: Array<{ role: "user" | "assistant" | "system"; content: string }>;
-        provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter";
+        provider:
+          | "openai"
+          | "anthropic"
+          | "ollama"
+          | "claude-code"
+          | "openrouter"
+          | "trustedrouter";
         credentialId?: string;
         apiKey?: string;
         model?: string;
@@ -661,7 +684,7 @@ export function registerIPCHandlers(
           selectedNodeId?: string;
           error?: string;
         };
-        provider: "openai" | "anthropic" | "ollama";
+        provider: "openai" | "anthropic" | "ollama" | "openrouter" | "trustedrouter";
         credentialId?: string;
         apiKey?: string;
         model?: string;
@@ -686,7 +709,11 @@ export function registerIPCHandlers(
                 }
                 return params.apiKey || "";
               })()
-            : "";
+            : params.provider === "trustedrouter"
+              ? process.env.TRUSTEDROUTER_API_KEY || ""
+              : params.provider === "openrouter"
+                ? process.env.OPENROUTER_API_KEY || ""
+                : "";
 
         const systemPrompt = buildCopilotPrompt(params.action, params.context);
 
@@ -758,6 +785,61 @@ export function registerIPCHandlers(
           );
           const content = res.data.content;
           response = Array.isArray(content) && content.length > 0 ? content[0].text || "" : "";
+        } else if (params.provider === "openrouter") {
+          const baseUrl = (callParams.baseUrl || "https://openrouter.ai/api/v1").replace(
+            /\/+$/,
+            ""
+          );
+          const model = callParams.model || "openrouter/auto";
+          const res = await axios.post(
+            `${baseUrl}/chat/completions`,
+            {
+              model,
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt },
+              ],
+              temperature: 0.3,
+              max_tokens: 1024,
+            },
+            {
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://loopi.dyan.live",
+                "X-Title": "Loopi",
+              },
+              timeout: 30000,
+            }
+          );
+          response = res.data.choices[0]?.message?.content || "";
+        } else if (params.provider === "trustedrouter") {
+          const baseUrl = normalizeTrustedRouterBaseUrl(
+            callParams.baseUrl || process.env.TRUSTEDROUTER_BASE_URL
+          );
+          const model = callParams.model || TRUSTEDROUTER_DEFAULT_MODEL;
+          const res = await axios.post(
+            `${baseUrl}/chat/completions`,
+            {
+              model,
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt },
+              ],
+              temperature: 0.3,
+              max_tokens: 1024,
+            },
+            {
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://loopi.dyan.live",
+                "X-Title": "Loopi",
+              },
+              timeout: 30000,
+            }
+          );
+          response = res.data.choices[0]?.message?.content || "";
         } else {
           const baseUrl = callParams.baseUrl || "http://localhost:11434";
           const model = callParams.model || "mistral";
@@ -981,7 +1063,13 @@ export function registerIPCHandlers(
       params: {
         token: string;
         providerConfig: {
-          provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter";
+          provider:
+            | "openai"
+            | "anthropic"
+            | "ollama"
+            | "claude-code"
+            | "openrouter"
+            | "trustedrouter";
           model?: string;
           apiKey?: string;
           credentialId?: string;

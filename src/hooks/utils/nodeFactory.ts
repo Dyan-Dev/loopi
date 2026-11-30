@@ -190,6 +190,20 @@ export function createNode({
         storeKey: "aiResponse",
       } as AutomationStep;
       break;
+    case "aiTrustedRouter":
+      step = {
+        id: newId,
+        type: "aiTrustedRouter",
+        description: `${label} step`,
+        model: "trustedrouter/auto",
+        prompt: "",
+        systemPrompt: "You are a helpful assistant.",
+        temperature: 0,
+        maxTokens: 256,
+        baseUrl: "https://api.trustedrouter.com/v1",
+        storeKey: "aiResponse",
+      } as AutomationStep;
+      break;
     case "discordSendMessage":
       step = {
         id: newId,

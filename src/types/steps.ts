@@ -700,6 +700,22 @@ export interface StepAIOpenRouter extends StepBase {
   storeKey?: string;
 }
 
+/** TrustedRouter (OpenAI-compatible API for 600+ models & privacy presets) */
+export interface StepAITrustedRouter extends StepBase {
+  type: "aiTrustedRouter";
+  model: string;
+  prompt: string;
+  systemPrompt?: string;
+  temperature?: number;
+  maxTokens?: number;
+  topP?: number;
+  baseUrl?: string;
+  credentialId?: string;
+  apiKey?: string;
+  timeoutMs?: number;
+  storeKey?: string;
+}
+
 export type ScrollType = "toElement" | "byAmount";
 export interface StepScroll extends StepBase {
   type: "scroll";
@@ -1009,6 +1025,7 @@ export type AutomationStep =
   | StepAIAnthropic
   | StepAIOllama
   | StepAIOpenRouter
+  | StepAITrustedRouter
   | StepScroll
   | StepSelectOption
   | StepFileUpload
@@ -1550,6 +1567,12 @@ export const aiSteps: StepTypeOption[] = [
     label: "AI: OpenRouter",
     icon: Sparkles,
     description: "Send prompt via OpenRouter (100+ models)",
+  },
+  {
+    value: "aiTrustedRouter",
+    label: "AI: TrustedRouter",
+    icon: Sparkles,
+    description: "Send prompt via TrustedRouter (600+ models & privacy presets)",
   },
 ];
 

@@ -14,11 +14,20 @@ const ANTHROPIC_SUGGESTIONS = [
 const OPENAI_BLOCKED = ["gpt-3.5-turbo", "gpt-3.5", "davinci", "babbage", "ada"];
 const OPENAI_SUGGESTIONS = ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo"];
 
-const OPENROUTER_BLOCKED = [];
+const OPENROUTER_BLOCKED: string[] = [];
 const OPENROUTER_SUGGESTIONS = [
   "openrouter/auto",
   "anthropic/claude-3.5-sonnet",
   "meta-llama/llama-3.1-405b",
+];
+
+const TRUSTEDROUTER_BLOCKED: string[] = [];
+const TRUSTEDROUTER_SUGGESTIONS = [
+  "trustedrouter/auto",
+  "trustedrouter/zdr",
+  "trustedrouter/e2e",
+  "anthropic/claude-sonnet-4.6",
+  "openai/gpt-5.4",
 ];
 
 const OLLAMA_BLOCKED = [
@@ -69,6 +78,17 @@ export function validateModelForAgents(provider: string, model: string): ModelVa
         valid: false,
         reason: `"${model}" is too small for agentic tasks. Agent orchestration requires stronger reasoning.`,
         suggestions: OPENROUTER_SUGGESTIONS,
+      };
+    }
+    return { valid: true };
+  }
+
+  if (provider === "trustedrouter") {
+    if (TRUSTEDROUTER_BLOCKED.some((b) => m.includes(b))) {
+      return {
+        valid: false,
+        reason: `"${model}" is too small for agentic tasks. Agent orchestration requires stronger reasoning.`,
+        suggestions: TRUSTEDROUTER_SUGGESTIONS,
       };
     }
     return { valid: true };

@@ -23,7 +23,7 @@ export interface AgentReflection {
 }
 
 export interface AgentModelConfig {
-  provider: "openai" | "anthropic" | "ollama" | "claude-code";
+  provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter" | "trustedrouter";
   model: string;
   credentialId?: string;
   apiKey?: string;

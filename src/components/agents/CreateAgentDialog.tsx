@@ -19,6 +19,8 @@ import {
   SelectValue,
 } from "@components/ui/select";
 import { Textarea } from "@components/ui/textarea";
+import { TrustedRouterModelPicker } from "@components/ui/trustedrouter-model-picker";
+import { TRUSTEDROUTER_DEFAULT_BASE_URL, TRUSTEDROUTER_DEFAULT_MODEL } from "@utils/trustedRouter";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -33,7 +35,7 @@ interface CreateAgentDialogProps {
     workflowIds: string[];
     capabilities: AgentCapability[];
     model: {
-      provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter";
+      provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter" | "trustedrouter";
       model: string;
       credentialId?: string;
       baseUrl?: string;
@@ -82,6 +84,20 @@ const PROVIDER_MODELS: Record<string, { label: string; models: string[] }> = {
       "meta-llama/llama-3.1-405b",
       "google/gemini-2.0-flash-exp",
       "mistralai/mistral-large-2411",
+    ],
+  },
+  trustedrouter: {
+    label: "TrustedRouter (600+ models)",
+    models: [
+      "trustedrouter/auto",
+      "trustedrouter/zdr",
+      "trustedrouter/e2e",
+      "trustedrouter/fast",
+      "trustedrouter/cheap",
+      "trustedrouter/free",
+      "anthropic/claude-sonnet-4.6",
+      "openai/gpt-5.4",
+      "google/gemini-2.5-pro",
     ],
   },
 };
@@ -168,7 +184,8 @@ export function CreateAgentDialog({ open, onClose, onCreate }: CreateAgentDialog
           | "anthropic"
           | "ollama"
           | "claude-code"
-          | "openrouter",
+          | "openrouter"
+          | "trustedrouter",
         model,
         credentialId: selectedCredentialId || undefined,
         baseUrl: baseUrl || undefined,
@@ -296,18 +313,29 @@ export function CreateAgentDialog({ open, onClose, onCreate }: CreateAgentDialog
             </div>
             <div>
               <Label className="text-xs">Model</Label>
-              <Select value={model} onValueChange={setModel}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(PROVIDER_MODELS[provider]?.models || []).map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {provider === "trustedrouter" ? (
+                <div className="mt-1">
+                  <TrustedRouterModelPicker
+                    value={model}
+                    onChange={setModel}
+                    baseUrl={baseUrl}
+                    placeholder={TRUSTEDROUTER_DEFAULT_MODEL}
+                  />
+                </div>
+              ) : (
+                <Select value={model} onValueChange={setModel}>
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(PROVIDER_MODELS[provider]?.models || []).map((m) => (
+                      <SelectItem key={m} value={m}>
+                        {m}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
           </div>
 
@@ -346,6 +374,19 @@ export function CreateAgentDialog({ open, onClose, onCreate }: CreateAgentDialog
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
                 placeholder="https://openrouter.ai/api/v1"
+                className="mt-1"
+              />
+            </div>
+          )}
+
+          {/* TrustedRouter base URL */}
+          {provider === "trustedrouter" && (
+            <div>
+              <Label className="text-xs">TrustedRouter Base URL</Label>
+              <Input
+                value={baseUrl}
+                onChange={(e) => setBaseUrl(e.target.value)}
+                placeholder={TRUSTEDROUTER_DEFAULT_BASE_URL}
                 className="mt-1"
               />
             </div>

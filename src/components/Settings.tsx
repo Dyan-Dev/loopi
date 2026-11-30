@@ -1,4 +1,5 @@
 import type { AppFontSize, AppSettings, Credential } from "@app-types/globals";
+import { TRUSTEDROUTER_DEFAULT_BASE_URL, TRUSTEDROUTER_DEFAULT_MODEL } from "@utils/trustedRouter";
 import { FolderOpen, Key, Moon, Settings as SettingsIcon, Sparkles, Sun, Type } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CredentialsManager } from "./CredentialsManager";
@@ -9,6 +10,7 @@ import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Switch } from "./ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { TrustedRouterModelPicker } from "./ui/trustedrouter-model-picker";
 
 const applyTheme = (theme: "light" | "dark" | "system") => {
   const root = document.documentElement;
@@ -69,6 +71,8 @@ export function Settings() {
           (c) =>
             c.type === "openai" ||
             c.type === "anthropic" ||
+            c.type === "openrouter" ||
+            c.type === "trustedrouter" ||
             c.type === "apiKey" ||
             c.type === "custom"
         )
@@ -295,7 +299,9 @@ export function Settings() {
                 <div>
                   <Label className="text-base mb-2 block">Provider</Label>
                   <div className="flex flex-wrap gap-2">
-                    {(["openai", "anthropic", "ollama", "openrouter"] as const).map((p) => (
+                    {(
+                      ["openai", "anthropic", "ollama", "openrouter", "trustedrouter"] as const
+                    ).map((p) => (
                       <Button
                         key={p}
                         variant={settings.aiProvider === p ? "default" : "outline"}
@@ -308,7 +314,9 @@ export function Settings() {
                             ? "Anthropic"
                             : p === "ollama"
                               ? "Ollama"
-                              : "OpenRouter"}
+                              : p === "openrouter"
+                                ? "OpenRouter"
+                                : "TrustedRouter"}
                       </Button>
                     ))}
                   </div>
@@ -318,20 +326,30 @@ export function Settings() {
                   <Label htmlFor="aiModel" className="text-base mb-2 block">
                     Model
                   </Label>
-                  <Input
-                    id="aiModel"
-                    value={settings.aiModel || ""}
-                    onChange={(e) => setSettings({ ...settings, aiModel: e.target.value })}
-                    placeholder={
-                      settings.aiProvider === "anthropic"
-                        ? "claude-sonnet-4-5-20250929"
-                        : settings.aiProvider === "ollama"
-                          ? "mistral"
-                          : settings.aiProvider === "openrouter"
-                            ? "openrouter/auto"
-                            : "gpt-4o-mini"
-                    }
-                  />
+                  {settings.aiProvider === "trustedrouter" ? (
+                    <TrustedRouterModelPicker
+                      id="aiModel"
+                      value={settings.aiModel || ""}
+                      baseUrl={settings.trustedrouterBaseUrl}
+                      onChange={(aiModel) => setSettings({ ...settings, aiModel })}
+                      placeholder={TRUSTEDROUTER_DEFAULT_MODEL}
+                    />
+                  ) : (
+                    <Input
+                      id="aiModel"
+                      value={settings.aiModel || ""}
+                      onChange={(e) => setSettings({ ...settings, aiModel: e.target.value })}
+                      placeholder={
+                        settings.aiProvider === "anthropic"
+                          ? "claude-sonnet-4-5-20250929"
+                          : settings.aiProvider === "ollama"
+                            ? "mistral"
+                            : settings.aiProvider === "openrouter"
+                              ? "openrouter/auto"
+                              : "gpt-4o-mini"
+                      }
+                    />
+                  )}
                 </div>
 
                 {settings.aiProvider !== "ollama" && (
@@ -373,7 +391,9 @@ export function Settings() {
                               ? "sk-ant-..."
                               : settings.aiProvider === "openrouter"
                                 ? "sk-or-..."
-                                : "sk-..."
+                                : settings.aiProvider === "trustedrouter"
+                                  ? "sk-tr-..."
+                                  : "sk-..."
                           }
                         />
                       </div>
@@ -413,6 +433,25 @@ export function Settings() {
                     />
                     <p className="text-xs text-muted-foreground mt-2">
                       Leave empty to use the default (https://openrouter.ai/api/v1)
+                    </p>
+                  </div>
+                )}
+
+                {settings.aiProvider === "trustedrouter" && (
+                  <div>
+                    <Label htmlFor="trustedrouterBaseUrl" className="text-base mb-2 block">
+                      TrustedRouter Base URL
+                    </Label>
+                    <Input
+                      id="trustedrouterBaseUrl"
+                      value={settings.trustedrouterBaseUrl || ""}
+                      onChange={(e) =>
+                        setSettings({ ...settings, trustedrouterBaseUrl: e.target.value })
+                      }
+                      placeholder={TRUSTEDROUTER_DEFAULT_BASE_URL}
+                    />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Leave empty to use the default ({TRUSTEDROUTER_DEFAULT_BASE_URL})
                     </p>
                   </div>
                 )}

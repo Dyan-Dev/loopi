@@ -1,13 +1,14 @@
 import { claudeCodeWorker } from "@main/claudeCodeWorker";
 import { getCredential } from "@main/credentialsStore";
 import { createLogger } from "@utils/logger";
+import { normalizeTrustedRouterBaseUrl, TRUSTEDROUTER_DEFAULT_MODEL } from "@utils/trustedRouter";
 import axios from "axios";
 
 const logger = createLogger("LLMClient");
 
 export interface LLMParams {
   messages: Array<{ role: "user" | "assistant" | "system"; content: string }>;
-  provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter";
+  provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter" | "trustedrouter";
   credentialId?: string;
   apiKey?: string;
   model?: string;
@@ -37,6 +38,8 @@ export async function callLLM(params: LLMParams): Promise<LLMResult> {
         apiKey = process.env.OPENAI_API_KEY || "";
       } else if (params.provider === "openrouter") {
         apiKey = process.env.OPENROUTER_API_KEY || "";
+      } else if (params.provider === "trustedrouter") {
+        apiKey = process.env.TRUSTEDROUTER_API_KEY || "";
       }
     }
 
@@ -94,6 +97,30 @@ export async function callLLM(params: LLMParams): Promise<LLMResult> {
     } else if (params.provider === "openrouter") {
       const baseUrl = (params.baseUrl || "https://openrouter.ai/api/v1").replace(/\/+$/, "");
       const model = params.model || "openrouter/auto";
+      const res = await axios.post(
+        `${baseUrl}/chat/completions`,
+        {
+          model,
+          messages: params.messages,
+          temperature: 0.7,
+          max_tokens: 2048,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://loopi.dyan.live",
+            "X-Title": "Loopi",
+          },
+          timeout: 60000,
+        }
+      );
+      response = res.data.choices[0]?.message?.content || "";
+    } else if (params.provider === "trustedrouter") {
+      const baseUrl = normalizeTrustedRouterBaseUrl(
+        params.baseUrl || process.env.TRUSTEDROUTER_BASE_URL
+      );
+      const model = params.model || TRUSTEDROUTER_DEFAULT_MODEL;
       const res = await axios.post(
         `${baseUrl}/chat/completions`,
         {

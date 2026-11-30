@@ -6,6 +6,7 @@ import {
   AiOllamaStep,
   AiOpenAIStep,
   AiOpenRouterStep,
+  AiTrustedRouterStep,
   ApiCallStep,
   ClickStep,
   CodeExecuteStep,
@@ -109,6 +110,8 @@ export default function StepEditor({
         return <AiOllamaStep step={step} id={id} onUpdate={onUpdate} />;
       case "aiOpenRouter":
         return <AiOpenRouterStep step={step} id={id} onUpdate={onUpdate} />;
+      case "aiTrustedRouter":
+        return <AiTrustedRouterStep step={step} id={id} onUpdate={onUpdate} />;
 
       // ─── Variable steps ───────────────────────────────────────
       case "modifyVariable":

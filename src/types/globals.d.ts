@@ -43,6 +43,7 @@ export interface Credential {
     | "openai"
     | "anthropic"
     | "openrouter"
+    | "trustedrouter"
     | "telegram"
     | "github"
     | "notion"
@@ -125,12 +126,13 @@ export interface AppSettings {
   enableNotifications: boolean;
   downloadPath?: string;
   debugMode?: boolean;
-  aiProvider?: "openai" | "anthropic" | "ollama" | "openrouter";
+  aiProvider?: "openai" | "anthropic" | "ollama" | "openrouter" | "trustedrouter";
   aiModel?: string;
   aiApiKey?: string;
   aiCredentialId?: string;
   ollamaBaseUrl?: string;
   openrouterBaseUrl?: string;
+  trustedrouterBaseUrl?: string;
 }
 
 export interface ElectronAPI {
@@ -205,9 +207,15 @@ export interface ElectronAPI {
   saveFile: (data: { filePath: string; content: string }) => Promise<boolean>;
   ai: {
     detectEnvKeys: () => Promise<Record<string, boolean>>;
+    listModels: (params: { provider: string; baseUrl?: string }) => Promise<{
+      success: boolean;
+      models: Array<{ id: string; name: string; contextLength?: number }>;
+      source: "live" | "fallback";
+      error?: string;
+    }>;
     chat: (params: {
       messages: Array<{ role: "user" | "assistant" | "system"; content: string }>;
-      provider: "openai" | "anthropic" | "ollama" | "claude-code";
+      provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter" | "trustedrouter";
       credentialId?: string;
       apiKey?: string;
       model?: string;
@@ -220,7 +228,7 @@ export interface ElectronAPI {
     }>;
     generateWorkflow: (params: {
       prompt: string;
-      provider: "openai" | "anthropic" | "ollama" | "openrouter";
+      provider: "openai" | "anthropic" | "ollama" | "openrouter" | "trustedrouter";
       credentialId?: string;
       apiKey?: string;
       model?: string;
@@ -243,7 +251,7 @@ export interface ElectronAPI {
         selectedNodeId?: string;
         error?: string;
       };
-      provider: "openai" | "anthropic" | "ollama";
+      provider: "openai" | "anthropic" | "ollama" | "openrouter" | "trustedrouter";
       credentialId?: string;
       apiKey?: string;
       model?: string;

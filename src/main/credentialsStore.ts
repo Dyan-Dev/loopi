@@ -15,6 +15,7 @@ export interface Credential {
     | "openai"
     | "anthropic"
     | "openrouter"
+    | "trustedrouter"
     | "telegram"
     | "github"
     | "notion"
