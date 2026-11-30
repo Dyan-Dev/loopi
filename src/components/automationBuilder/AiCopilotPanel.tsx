@@ -2,6 +2,7 @@ import type { ReactFlowEdge, ReactFlowNode } from "@app-types";
 import { Badge } from "@components/ui/badge";
 import { Button } from "@components/ui/button";
 import { Card, CardContent, CardHeader } from "@components/ui/card";
+import { TRUSTEDROUTER_DEFAULT_BASE_URL, TRUSTEDROUTER_DEFAULT_MODEL } from "@utils/trustedRouter";
 import {
   Bot,
   ChevronDown,
@@ -26,7 +27,7 @@ interface AiCopilotPanelProps {
 type CopilotAction = "explain" | "suggest" | "fix";
 
 interface CopilotSettings {
-  provider: "openai" | "anthropic" | "ollama";
+  provider: "openai" | "anthropic" | "ollama" | "openrouter" | "trustedrouter";
   apiKey: string;
   model: string;
   baseUrl: string;
@@ -57,7 +58,13 @@ export function AiCopilotPanel({
           ...(saved.aiProvider && { provider: saved.aiProvider }),
           ...(saved.aiApiKey && { apiKey: saved.aiApiKey }),
           ...(saved.aiModel && { model: saved.aiModel }),
-          ...(saved.ollamaBaseUrl && { baseUrl: saved.ollamaBaseUrl }),
+          ...(saved.aiProvider === "trustedrouter" && saved.trustedrouterBaseUrl
+            ? { baseUrl: saved.trustedrouterBaseUrl }
+            : saved.aiProvider === "openrouter" && saved.openrouterBaseUrl
+              ? { baseUrl: saved.openrouterBaseUrl }
+              : saved.ollamaBaseUrl
+                ? { baseUrl: saved.ollamaBaseUrl }
+                : {}),
         }));
       }
     });
@@ -106,6 +113,12 @@ export function AiCopilotPanel({
           model: settings.model || undefined,
           ...(settings.provider === "ollama" && {
             baseUrl: settings.baseUrl || "http://localhost:11434",
+          }),
+          ...(settings.provider === "openrouter" && {
+            baseUrl: settings.baseUrl || "https://openrouter.ai/api/v1",
+          }),
+          ...(settings.provider === "trustedrouter" && {
+            baseUrl: settings.baseUrl || TRUSTEDROUTER_DEFAULT_BASE_URL,
           }),
         });
 
@@ -159,18 +172,28 @@ export function AiCopilotPanel({
           <div className="mt-2 space-y-2 pt-2 border-t border-border">
             <div>
               <label className="text-xs text-muted-foreground">Provider</label>
-              <div className="flex gap-1 mt-1">
-                {(["openai", "anthropic", "ollama"] as const).map((p) => (
-                  <Button
-                    key={p}
-                    variant={settings.provider === p ? "default" : "outline"}
-                    size="sm"
-                    className="text-xs h-6 px-2"
-                    onClick={() => setSettings({ ...settings, provider: p })}
-                  >
-                    {p === "openai" ? "OpenAI" : p === "anthropic" ? "Anthropic" : "Ollama"}
-                  </Button>
-                ))}
+              <div className="flex flex-wrap gap-1 mt-1">
+                {(["openai", "anthropic", "ollama", "openrouter", "trustedrouter"] as const).map(
+                  (p) => (
+                    <Button
+                      key={p}
+                      variant={settings.provider === p ? "default" : "outline"}
+                      size="sm"
+                      className="text-xs h-6 px-2"
+                      onClick={() => setSettings({ ...settings, provider: p })}
+                    >
+                      {p === "openai"
+                        ? "OpenAI"
+                        : p === "anthropic"
+                          ? "Anthropic"
+                          : p === "ollama"
+                            ? "Ollama"
+                            : p === "openrouter"
+                              ? "OpenRouter"
+                              : "TrustedRouter"}
+                    </Button>
+                  )
+                )}
               </div>
             </div>
             {settings.provider !== "ollama" && (
@@ -181,7 +204,15 @@ export function AiCopilotPanel({
                   value={settings.apiKey}
                   onChange={(e) => setSettings({ ...settings, apiKey: e.target.value })}
                   className="w-full mt-1 px-2 py-1 text-xs border border-border rounded bg-background"
-                  placeholder={`${settings.provider === "openai" ? "sk-..." : "sk-ant-..."}`}
+                  placeholder={
+                    settings.provider === "openai"
+                      ? "sk-..."
+                      : settings.provider === "anthropic"
+                        ? "sk-ant-..."
+                        : settings.provider === "openrouter"
+                          ? "sk-or-..."
+                          : "sk-tr-..."
+                  }
                 />
               </div>
             )}
@@ -196,7 +227,11 @@ export function AiCopilotPanel({
                     ? "gpt-4o-mini"
                     : settings.provider === "anthropic"
                       ? "claude-sonnet-4-5-20250929"
-                      : "mistral"
+                      : settings.provider === "openrouter"
+                        ? "openrouter/auto"
+                        : settings.provider === "trustedrouter"
+                          ? TRUSTEDROUTER_DEFAULT_MODEL
+                          : "mistral"
                 }
               />
             </div>

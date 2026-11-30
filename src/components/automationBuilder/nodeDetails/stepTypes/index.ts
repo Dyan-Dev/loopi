@@ -28,6 +28,7 @@ import { AiAnthropicStep } from "./integration/AiAnthropicStep";
 import { AiOllamaStep } from "./integration/AiOllamaStep";
 import { AiOpenAIStep } from "./integration/AiOpenAIStep";
 import { AiOpenRouterStep } from "./integration/AiOpenRouterStep";
+import { AiTrustedRouterStep } from "./integration/AiTrustedRouterStep";
 import { ApiCallStep } from "./integration/ApiCallStep";
 // Logic steps
 import { ForEachStep } from "./logic/ForEachStep";
@@ -64,6 +65,7 @@ export {
   ApiCallStep,
   AiOpenAIStep,
   AiOpenRouterStep,
+  AiTrustedRouterStep,
   AiAnthropicStep,
   AiOllamaStep,
   // Variable

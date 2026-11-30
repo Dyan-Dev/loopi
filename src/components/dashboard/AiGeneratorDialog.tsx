@@ -10,6 +10,7 @@ import {
 } from "@components/ui/dialog";
 import { Label } from "@components/ui/label";
 import { Textarea } from "@components/ui/textarea";
+import { TRUSTEDROUTER_DEFAULT_BASE_URL } from "@utils/trustedRouter";
 import { Loader2, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -44,7 +45,10 @@ export function AiGeneratorDialog({
 
   const isConfigured =
     aiSettings?.aiProvider === "ollama" ||
-    (aiSettings?.aiProvider === "openrouter" && (aiSettings?.aiApiKey || aiSettings?.aiCredentialId)) ||
+    (aiSettings?.aiProvider === "openrouter" &&
+      (aiSettings?.aiApiKey || aiSettings?.aiCredentialId)) ||
+    (aiSettings?.aiProvider === "trustedrouter" &&
+      (aiSettings?.aiApiKey || aiSettings?.aiCredentialId)) ||
     aiSettings?.aiApiKey ||
     aiSettings?.aiCredentialId;
 
@@ -66,6 +70,9 @@ export function AiGeneratorDialog({
         }),
         ...(aiSettings.aiProvider === "openrouter" && {
           baseUrl: aiSettings.openrouterBaseUrl || "https://openrouter.ai/api/v1",
+        }),
+        ...(aiSettings.aiProvider === "trustedrouter" && {
+          baseUrl: aiSettings.trustedrouterBaseUrl || TRUSTEDROUTER_DEFAULT_BASE_URL,
         }),
       });
 
@@ -98,7 +105,9 @@ export function AiGeneratorDialog({
           ? "Ollama"
           : aiSettings?.aiProvider === "openrouter"
             ? "OpenRouter"
-            : null;
+            : aiSettings?.aiProvider === "trustedrouter"
+              ? "TrustedRouter"
+              : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

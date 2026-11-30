@@ -6,7 +6,7 @@ import { AlertCircle, Bot, CheckCircle2, Loader2, Send, Wifi } from "lucide-reac
 import { useEffect, useRef, useState } from "react";
 
 interface ProviderConfig {
-  provider: "openai" | "anthropic" | "ollama" | "claude-code";
+  provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter" | "trustedrouter";
   model: string;
   apiKey?: string;
   credentialId?: string;

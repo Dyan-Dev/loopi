@@ -1,6 +1,6 @@
 import { buildPlatformShellNote } from "@utils/platformPrompt";
-import { Bot } from "grammy";
 import { exec } from "child_process";
+import { Bot } from "grammy";
 import type { AgentManager } from "./agentManager";
 import { callLLM } from "./llmClient";
 import {
@@ -20,7 +20,7 @@ export interface TelegramMessage {
 }
 
 interface ProviderConfig {
-  provider: "openai" | "anthropic" | "ollama" | "claude-code";
+  provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter" | "trustedrouter";
   model?: string;
   apiKey?: string;
   credentialId?: string;
@@ -54,7 +54,7 @@ function buildSystemPrompt(): string {
 }
 \`\`\`
 
-Available step types: navigate, click, type, wait, screenshot, extract, scroll, selectOption, hover, fileUpload, setVariable, modifyVariable, browserConditional, variableConditional, forEach, apiCall, aiOpenAI, aiAnthropic, aiOllama, jsonParse, jsonStringify, mathOperation, stringOperation, dateTime, filterArray, mapArray, codeExecute, systemCommand, desktopKeyboard, desktopMouseMove, desktopMouseClick, desktopMouseDrag, desktopMouseScroll, desktopScreenshot, and integrations (discord, twitter, slack, telegram, github, notion, sendgrid, stripe, postgres, googleSheets, etc.).
+Available step types: navigate, click, type, wait, screenshot, extract, scroll, selectOption, hover, fileUpload, setVariable, modifyVariable, browserConditional, variableConditional, forEach, apiCall, aiOpenAI, aiAnthropic, aiOllama, aiOpenRouter, aiTrustedRouter, jsonParse, jsonStringify, mathOperation, stringOperation, dateTime, filterArray, mapArray, codeExecute, systemCommand, desktopKeyboard, desktopMouseMove, desktopMouseClick, desktopMouseDrag, desktopMouseScroll, desktopScreenshot, and integrations (discord, twitter, slack, telegram, github, notion, sendgrid, stripe, postgres, googleSheets, etc.).
 
 ### Key step fields:
 - **apiCall**: { "type": "apiCall", "url": "...", "method": "GET", "storeKey": "result" } — body at \`.data\`, jsonParse paths must start with \`data.\`

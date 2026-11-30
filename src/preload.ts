@@ -72,9 +72,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   cancelSelector: () => ipcRenderer.send("selector-cancel"),
   ai: {
     detectEnvKeys: () => ipcRenderer.invoke("ai:detectEnvKeys") as Promise<Record<string, boolean>>,
+    listModels: (params: { provider: string; baseUrl?: string }) =>
+      ipcRenderer.invoke("ai:listModels", params),
     chat: (params: {
       messages: Array<{ role: "user" | "assistant" | "system"; content: string }>;
-      provider: "openai" | "anthropic" | "ollama" | "claude-code";
+      provider: "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter" | "trustedrouter";
       credentialId?: string;
       apiKey?: string;
       model?: string;
@@ -82,7 +84,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     }) => ipcRenderer.invoke("ai:chat", params),
     generateWorkflow: (params: {
       prompt: string;
-      provider: "openai" | "anthropic" | "ollama";
+      provider: "openai" | "anthropic" | "ollama" | "openrouter" | "trustedrouter";
       credentialId?: string;
       apiKey?: string;
       model?: string;
@@ -96,7 +98,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
         selectedNodeId?: string;
         error?: string;
       };
-      provider: "openai" | "anthropic" | "ollama";
+      provider: "openai" | "anthropic" | "ollama" | "openrouter" | "trustedrouter";
       credentialId?: string;
       apiKey?: string;
       model?: string;

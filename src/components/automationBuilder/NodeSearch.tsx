@@ -105,6 +105,8 @@ export const NodeSearch: React.FC<NodeSearchProps> = ({
       case "aiOpenAI":
       case "aiAnthropic":
       case "aiOllama":
+      case "aiOpenRouter":
+      case "aiTrustedRouter":
         return `AI: ${step.model || step.type}`;
       default:
         return step.type;

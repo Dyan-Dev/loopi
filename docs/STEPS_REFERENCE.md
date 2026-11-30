@@ -181,9 +181,12 @@ Make HTTP requests (GET, POST, PUT, DELETE, PATCH).
 Access response data: `{{response.data}}`, `{{response.users[0].email}}`
 
 ### AI Steps
-Generate text using AI models. Supports `aiOpenAI`, `aiAnthropic`, and `aiOllama` (local).
+Generate text using AI models. Supports `aiOpenAI`, `aiAnthropic`, `aiOllama` (local), `aiOpenRouter`, and `aiTrustedRouter`.
 ```json
 { "type": "aiOpenAI", "prompt": "Summarize: {{text}}", "model": "gpt-4o-mini", "storeKey": "summary", "credentialId": "..." }
+```
+```json
+{ "type": "aiTrustedRouter", "prompt": "Summarize: {{text}}", "model": "trustedrouter/auto", "storeKey": "summary", "credentialId": "..." }
 ```
 ```json
 { "type": "aiOllama", "prompt": "{{input}}", "model": "llama3", "storeKey": "result" }

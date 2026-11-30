@@ -1,18 +1,19 @@
 /**
  * AI Workflow Generator
  * Generates automation workflows from natural language descriptions
- * Supports OpenAI, Anthropic, Ollama, and OpenRouter providers
+ * Supports OpenAI, Anthropic, Ollama, OpenRouter, and TrustedRouter providers
  */
 
 import { getCredential } from "@main/credentialsStore";
 import { createLogger } from "@utils/logger";
+import { normalizeTrustedRouterBaseUrl, TRUSTEDROUTER_DEFAULT_MODEL } from "@utils/trustedRouter";
 import axios from "axios";
 
 const logger = createLogger("WorkflowGenerator");
 
 export interface GenerateParams {
   prompt: string;
-  provider: "openai" | "anthropic" | "ollama" | "openrouter";
+  provider: "openai" | "anthropic" | "ollama" | "openrouter" | "trustedrouter";
   credentialId?: string;
   apiKey?: string;
   model?: string;
@@ -63,6 +64,8 @@ const VALID_STEP_TYPES = new Set([
   "aiOpenAI",
   "aiAnthropic",
   "aiOllama",
+  "aiOpenRouter",
+  "aiTrustedRouter",
   "jsonParse",
   "jsonStringify",
   "mathOperation",
@@ -235,6 +238,8 @@ Given a user's description, generate a JSON workflow with nodes and edges.
 - aiOpenAI: { type: "aiOpenAI", model: "gpt-4o-mini", prompt: "...", systemPrompt: "...", storeKey: "aiResponse" }
 - aiAnthropic: { type: "aiAnthropic", model: "claude-3-5-sonnet-20241022", prompt: "...", systemPrompt: "...", storeKey: "aiResponse" }
 - aiOllama: { type: "aiOllama", model: "mistral", prompt: "...", baseUrl: "http://localhost:11434", storeKey: "aiResponse" }
+- aiOpenRouter: { type: "aiOpenRouter", model: "openrouter/auto", prompt: "...", systemPrompt: "...", storeKey: "aiResponse" }
+- aiTrustedRouter: { type: "aiTrustedRouter", model: "trustedrouter/auto", prompt: "...", systemPrompt: "...", storeKey: "aiResponse" }
 
 ### Discord Steps
 - discordSendMessage: { type: "discordSendMessage", channelId: "", content: "" }
@@ -392,6 +397,8 @@ Notice: the forEach node has NO "steps" array. Its body (node 4 and beyond) is r
         return this.callOllama(params, systemPrompt);
       case "openrouter":
         return this.callOpenRouter(params, systemPrompt, apiKey);
+      case "trustedrouter":
+        return this.callTrustedRouter(params, systemPrompt, apiKey);
       default:
         throw new Error(`Unsupported provider: ${params.provider}`);
     }
@@ -411,6 +418,9 @@ Notice: the forEach node has NO "steps" array. Its body (node 4 and beyond) is r
     }
     if (params.apiKey) return params.apiKey;
     if (params.provider === "ollama") return "";
+    if (params.provider === "trustedrouter" && process.env.TRUSTEDROUTER_API_KEY) {
+      return process.env.TRUSTEDROUTER_API_KEY;
+    }
     throw new Error("API key or credential is required");
   }
 
@@ -452,6 +462,41 @@ Notice: the forEach node has NO "steps" array. Its body (node 4 and beyond) is r
   ): Promise<string> {
     const baseUrl = params.baseUrl || "https://openrouter.ai/api/v1";
     const model = params.model || "openrouter/auto";
+
+    const response = await axios.post(
+      `${baseUrl}/chat/completions`,
+      {
+        model,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: params.prompt },
+        ],
+        temperature: 0,
+        max_tokens: 4096,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://loopi.dyan.live",
+          "X-Title": "Loopi",
+        },
+        timeout: 60000,
+      }
+    );
+
+    return response.data.choices[0]?.message?.content || "";
+  }
+
+  private async callTrustedRouter(
+    params: GenerateParams,
+    systemPrompt: string,
+    apiKey: string
+  ): Promise<string> {
+    const baseUrl = normalizeTrustedRouterBaseUrl(
+      params.baseUrl || process.env.TRUSTEDROUTER_BASE_URL
+    );
+    const model = params.model || TRUSTEDROUTER_DEFAULT_MODEL;
 
     const response = await axios.post(
       `${baseUrl}/chat/completions`,

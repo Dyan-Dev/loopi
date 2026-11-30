@@ -18,6 +18,8 @@ vi.mock("@app-types", () => ({
     { value: "aiOpenAI", label: "AI OpenAI", icon: null },
     { value: "aiAnthropic", label: "AI Anthropic", icon: null },
     { value: "aiOllama", label: "AI Ollama", icon: null },
+    { value: "aiOpenRouter", label: "AI OpenRouter", icon: null },
+    { value: "aiTrustedRouter", label: "AI TrustedRouter", icon: null },
     { value: "discordSendMessage", label: "Discord Send Message", icon: null },
     { value: "discordSendWebhook", label: "Discord Send Webhook", icon: null },
     { value: "slackSendMessage", label: "Slack Send Message", icon: null },
@@ -289,6 +291,20 @@ describe("createNode", () => {
       expect(node.data.step.type).toBe("aiOllama");
       expect((node.data.step as any).model).toBe("mistral");
       expect((node.data.step as any).baseUrl).toBe("http://localhost:11434");
+    });
+
+    it("creates an aiTrustedRouter step with model 'trustedrouter/auto' and default baseUrl", () => {
+      const node = createNode({
+        type: "aiTrustedRouter",
+        newId: "tr-1",
+        handleNodeAction,
+        currentNodes: [],
+      });
+      expect(node.type).toBe("automationStep");
+      expect(node.data.step.type).toBe("aiTrustedRouter");
+      expect((node.data.step as any).model).toBe("trustedrouter/auto");
+      expect((node.data.step as any).baseUrl).toBe("https://api.trustedrouter.com/v1");
+      expect((node.data.step as any).storeKey).toBe("aiResponse");
     });
 
     it("creates a scroll step with scrollType 'toElement'", () => {

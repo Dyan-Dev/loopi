@@ -11,7 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@components/ui/select";
+import { TrustedRouterModelPicker } from "@components/ui/trustedrouter-model-picker";
 import { buildPlatformShellNote } from "@utils/platformPrompt";
+import { TRUSTEDROUTER_DEFAULT_BASE_URL, TRUSTEDROUTER_DEFAULT_MODEL } from "@utils/trustedRouter";
 import {
   AlertCircle,
   ArrowUp,
@@ -27,7 +29,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-type Provider = "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter";
+type Provider = "openai" | "anthropic" | "ollama" | "claude-code" | "openrouter" | "trustedrouter";
 
 interface ChatMessage {
   id: string;
@@ -53,7 +55,16 @@ const PROVIDER_DEFAULTS: Record<Provider, { model: string; baseUrl: string; labe
   },
   ollama: { model: "mistral", baseUrl: "http://localhost:11434", label: "Ollama (Local)" },
   "claude-code": { model: "claude", baseUrl: "", label: "Claude Code" },
-  openrouter: { model: "openrouter/auto", baseUrl: "https://openrouter.ai/api/v1", label: "OpenRouter" },
+  openrouter: {
+    model: "openrouter/auto",
+    baseUrl: "https://openrouter.ai/api/v1",
+    label: "OpenRouter",
+  },
+  trustedrouter: {
+    model: TRUSTEDROUTER_DEFAULT_MODEL,
+    baseUrl: TRUSTEDROUTER_DEFAULT_BASE_URL,
+    label: "TrustedRouter",
+  },
 };
 
 function buildChatSystemPrompt(platform: string): string {
@@ -112,7 +123,7 @@ You can create automation workflows directly. Include a JSON block:
 }
 \`\`\`
 
-Available step types: navigate, click, type, wait, screenshot, extract, scroll, selectOption, hover, fileUpload, setVariable, modifyVariable, browserConditional, variableConditional, forEach, apiCall, aiOpenAI, aiAnthropic, aiOllama, jsonParse, jsonStringify, mathOperation, stringOperation, dateTime, filterArray, mapArray, codeExecute, systemCommand, desktopKeyboard, desktopMouseMove, desktopMouseClick, desktopMouseDrag, desktopMouseScroll, desktopScreenshot, and all integration steps (discord, twitter, slack, telegram, github, notion, sendgrid, stripe, postgres, googleSheets, etc.).
+Available step types: navigate, click, type, wait, screenshot, extract, scroll, selectOption, hover, fileUpload, setVariable, modifyVariable, browserConditional, variableConditional, forEach, apiCall, aiOpenAI, aiAnthropic, aiOllama, aiOpenRouter, aiTrustedRouter, jsonParse, jsonStringify, mathOperation, stringOperation, dateTime, filterArray, mapArray, codeExecute, systemCommand, desktopKeyboard, desktopMouseMove, desktopMouseClick, desktopMouseDrag, desktopMouseScroll, desktopScreenshot, and all integration steps (discord, twitter, slack, telegram, github, notion, sendgrid, stripe, postgres, googleSheets, etc.).
 
 ### EXACT field names per step type — use these or the step will fail:
 - **apiCall**: { "type": "apiCall", "url": "...", "method": "GET", "storeKey": "result", "description": "..." }
@@ -382,7 +393,13 @@ export function Chat() {
           if (settings.aiModel) setSetupModel(settings.aiModel);
           if (settings.aiApiKey) setSetupApiKey(settings.aiApiKey);
           if (settings.aiCredentialId) setSetupCredentialId(settings.aiCredentialId);
-          if (settings.ollamaBaseUrl) setSetupBaseUrl(settings.ollamaBaseUrl);
+          if (settings.aiProvider === "trustedrouter" && settings.trustedrouterBaseUrl) {
+            setSetupBaseUrl(settings.trustedrouterBaseUrl);
+          } else if (settings.aiProvider === "openrouter" && settings.openrouterBaseUrl) {
+            setSetupBaseUrl(settings.openrouterBaseUrl);
+          } else if (settings.ollamaBaseUrl) {
+            setSetupBaseUrl(settings.ollamaBaseUrl);
+          }
         }
       } catch {
         // ignore
@@ -398,6 +415,7 @@ export function Chat() {
                 c.type === "openai" ||
                 c.type === "anthropic" ||
                 c.type === "openrouter" ||
+                c.type === "trustedrouter" ||
                 c.type === "apiKey" ||
                 c.type === "custom"
             )
@@ -436,6 +454,10 @@ export function Chat() {
         autoConnected = true;
       } else if (detected.openai) {
         setConfig({ provider: "openai", model: "gpt-4o-mini" });
+        setIsConnected(true);
+        autoConnected = true;
+      } else if (detected.trustedrouter) {
+        setConfig({ provider: "trustedrouter", model: TRUSTEDROUTER_DEFAULT_MODEL });
         setIsConnected(true);
         autoConnected = true;
       }
@@ -1273,7 +1295,7 @@ export function Chat() {
           </div>
 
           {/* Quick connect options */}
-          {(envKeys.claudeCode || envKeys.anthropic || envKeys.openai) && (
+          {(envKeys.claudeCode || envKeys.anthropic || envKeys.openai || envKeys.trustedrouter) && (
             <div className="rounded-lg border border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950 p-4 space-y-3">
               <p className="text-sm font-medium text-green-800 dark:text-green-200">
                 Quick connect
@@ -1314,6 +1336,18 @@ export function Chat() {
                     OpenAI API Key
                   </Button>
                 )}
+                {envKeys.trustedrouter && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setConfig({ provider: "trustedrouter", model: TRUSTEDROUTER_DEFAULT_MODEL });
+                      setIsConnected(true);
+                    }}
+                  >
+                    TrustedRouter API Key
+                  </Button>
+                )}
               </div>
             </div>
           )}
@@ -1349,6 +1383,7 @@ export function Chat() {
                   <SelectItem value="anthropic">Anthropic (API Key)</SelectItem>
                   <SelectItem value="openai">OpenAI</SelectItem>
                   <SelectItem value="openrouter">OpenRouter (100+ models)</SelectItem>
+                  <SelectItem value="trustedrouter">TrustedRouter (600+ models)</SelectItem>
                   <SelectItem value="ollama">Ollama (Local)</SelectItem>
                 </SelectContent>
               </Select>
@@ -1356,11 +1391,20 @@ export function Chat() {
 
             <div className="space-y-2">
               <Label>Model</Label>
-              <Input
-                value={setupModel}
-                onChange={(e) => setSetupModel(e.target.value)}
-                placeholder={PROVIDER_DEFAULTS[setupProvider].model}
-              />
+              {setupProvider === "trustedrouter" ? (
+                <TrustedRouterModelPicker
+                  value={setupModel}
+                  onChange={setSetupModel}
+                  baseUrl={setupBaseUrl}
+                  placeholder={PROVIDER_DEFAULTS[setupProvider].model}
+                />
+              ) : (
+                <Input
+                  value={setupModel}
+                  onChange={(e) => setSetupModel(e.target.value)}
+                  placeholder={PROVIDER_DEFAULTS[setupProvider].model}
+                />
+              )}
             </div>
 
             {setupProvider === "claude-code" && (
@@ -1439,7 +1483,9 @@ export function Chat() {
                           ? "sk-ant-..."
                           : setupProvider === "openrouter"
                             ? "sk-or-..."
-                            : "sk-..."
+                            : setupProvider === "trustedrouter"
+                              ? "sk-tr-..."
+                              : "sk-..."
                       }
                     />
                   </div>
@@ -1471,6 +1517,20 @@ export function Chat() {
                 />
                 <p className="text-xs text-muted-foreground">
                   Defaults to https://openrouter.ai/api/v1
+                </p>
+              </div>
+            )}
+
+            {setupProvider === "trustedrouter" && (
+              <div className="space-y-2">
+                <Label>Base URL</Label>
+                <Input
+                  value={setupBaseUrl}
+                  onChange={(e) => setSetupBaseUrl(e.target.value)}
+                  placeholder={TRUSTEDROUTER_DEFAULT_BASE_URL}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Defaults to {TRUSTEDROUTER_DEFAULT_BASE_URL}
                 </p>
               </div>
             )}

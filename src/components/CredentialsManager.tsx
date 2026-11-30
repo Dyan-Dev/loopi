@@ -121,6 +121,10 @@ export function CredentialsManager() {
         return [{ key: "apiKey", label: "OpenAI API Key", type: "password" }];
       case "anthropic":
         return [{ key: "apiKey", label: "Anthropic API Key", type: "password" }];
+      case "openrouter":
+        return [{ key: "apiKey", label: "OpenRouter API Key", type: "password" }];
+      case "trustedrouter":
+        return [{ key: "apiKey", label: "TrustedRouter API Key", type: "password" }];
       case "oauth":
         return [
           { key: "clientId", label: "Client ID", type: "text" },
@@ -429,6 +433,8 @@ export function CredentialsManager() {
                 {/* AI */}
                 <SelectItem value="openai">OpenAI</SelectItem>
                 <SelectItem value="anthropic">Anthropic</SelectItem>
+                <SelectItem value="openrouter">OpenRouter</SelectItem>
+                <SelectItem value="trustedrouter">TrustedRouter</SelectItem>
                 {/* Communication */}
                 <SelectItem value="discord">Discord</SelectItem>
                 <SelectItem value="slack">Slack</SelectItem>
